@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Management Tool — System Architecture Blueprint</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #12151c;
+    --surface-alt: #181c26;
+    --border: #252a37;
+    --border-light: #2e3548;
+    --text: #e4e7ef;
+    --text-muted: #8891a5;
+    --accent: #4f8cff;
+    --accent-glow: rgba(79, 140, 255, 0.15);
+    --warning: #ffb347;
+    --danger: #ff5c5c;
+    --success: #3ddfa0;
+    --tag-bg: #1e2433;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .hero {
+    position: relative;
+    padding: 80px 60px 60px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -120px; right: -120px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(79,140,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.3;
+  }
+  .hero-label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-glow);
+    padding: 6px 16px;
+    border-radius: 4px;
+    margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #fff 0%, #8891a5 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero p {
+    font-size: 17px;
+    color: var(--text-muted);
+    max-width: 680px;
+  }
+  .meta-row {
+    display: flex;
+    gap: 32px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .meta-item strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* ── NAV ── */
+  .toc {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10, 12, 16, 0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 60px;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+  }
+  .toc a {
+    display: block;
+    padding: 16px 24px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .toc a:hover, .toc a.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* ── LAYOUT ── */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 60px;
+  }
+  section {
+    padding: 72px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  section:last-child { border-bottom: none; }
+
+  .section-header {
+    margin-bottom: 48px;
+  }
+  .section-number {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .section-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .section-header p {
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead th {
+    background: var(--surface-alt);
+    padding: 14px 24px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(79,140,255,0.03); }
+  tbody td {
+    padding: 16px 24px;
+    font-size: 14px;
+    vertical-align: top;
+  }
+  .q-col { color: var(--text); font-weight: 500; }
+  .w-col {
+    color: var(--accent);
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .row-num {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    min-width: 32px;
+    text-align: center;
+  }
+
+  /* ── TEAM MEMBER DASHBOARD ── */
+  .dashboard-mock {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .dash-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+  .dash-topbar h3 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .dash-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+  }
+  .notif-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 179, 71, 0.12);
+    color: var(--warning);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .user-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--tag-bg);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .user-pill .avatar {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff;
+  }
+
+  .dash-body { padding: 28px; }
+
+  /* Quick Stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+  .stat-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-card .label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .stat-card .value {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .stat-card .value.blue { color: var(--accent); }
+  .stat-card .value.green { color: var(--success); }
+  .stat-card .value.red { color: var(--danger); }
+  .stat-card .value.default { color: var(--text); }
+  .stat-card .indicator {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .stat-card .indicator.red { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+  /* Subsection titles */
+  .sub-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sub-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Tasks Table */
+  .tasks-table { margin-bottom: 36px; }
+  .tasks-table .table-wrap { border-radius: 10px; }
+  .status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .status-badge.in-progress { background: rgba(79,140,255,0.12); color: var(--accent); }
+  .status-badge.revision { background: rgba(255,179,71,0.12); color: var(--warning); }
+  .status-badge.new { background: rgba(61,223,160,0.12); color: var(--success); }
+
+  .time-left { font-variant-numeric: tabular-nums; }
+  .time-left.warn { color: var(--warning); }
+
+  .task-id {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 13px;
+  }
+
+  /* Performance */
+  .perf-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .perf-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+  }
+  .perf-card .perf-val {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--success);
+    margin-bottom: 4px;
+  }
+  .perf-card .perf-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+  }
+
+  /* Description note */
+  .desc-note {
+    background: var(--surface-alt);
+    border-left: 3px solid var(--accent);
+    padding: 20px 24px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 32px;
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .hero, .container { padding-left: 24px; padding-right: 24px; }
+    .toc { padding: 0 24px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .perf-grid { grid-template-columns: 1fr; }
+    .meta-row { gap: 16px; }
+    table { font-size: 13px; }
+    thead th, tbody td { padding: 12px 14px; }
+  }
+
+  /* ── PRINT ── */
+  @media print {
+    body { background: #fff; color: #222; }
+    .toc { display: none; }
+    .hero { padding: 40px 0; }
+    .table-wrap, .dashboard-mock, .stat-card, .perf-card { border-color: #ddd; }
+    .hero h1 { -webkit-text-fill-color: #222; background: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════ HERO ═══════ -->
+<header class="hero">
+  <div class="hero-label">System Architecture Blueprint</div>
+  <h1>Project Management Tool</h1>
+  <p>A comprehensive overview of the dashboard architecture — covering both the Admin view and the Team Member view. This document preserves all widget mappings, data structures, and interface layouts for cross-department reference.</p>
+  <div class="meta-row">
+    <div class="meta-item"><strong>Document Type:</strong> Architecture Blueprint</div>
+    <div class="meta-item"><strong>Audience:</strong> Digital Marketing Departments</div>
+    <div class="meta-item"><strong>Views Covered:</strong> Admin Dashboard, Team Member Dashboard</div>
+  </div>
+</header>
+
+<!-- ═══════ NAV ═══════ -->
+<nav class="toc">
+  <a href="#admin-dashboard">Admin Dashboard</a>
+  <a href="#team-dashboard">Team Member Dashboard</a>
+</nav>
+
+<!-- ═══════ SECTION 1 — ADMIN DASHBOARD ═══════ -->
+<div class="container">
+<section id="admin-dashboard">
+  <div class="section-header">
+    <div class="section-number">Section 01</div>
+    <h2>Dashboard — What Admin Sees at a Glance (Summary)</h2>
+    <p>The table below maps every business question an admin may ask to the specific widget or component that answers it on the dashboard.</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:48px">#</th>
+          <th>Question</th>
+          <th>Widget That Answers It</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="row-num">1</td>
+          <td class="q-col">How many tasks do we have?</td>
+          <td class="w-col">Quick Stats: Total Tasks</td>
+        </tr>
+        <tr>
+          <td class="row-num">2</td>
+          <td class="q-col">How many are actively being worked on?</td>
+          <td class="w-col">Quick Stats: Active Tasks</td>
+        </tr>
+        <tr>
+          <td class="row-num">3</td>
+          <td class="q-col">What's overdue right now?</td>
+          <td class="w-col">Quick Stats: Overdue + Overdue Tasks list</td>
+        </tr>
+        <tr>
+          <td class="row-num">4</td>
+          <td class="q-col">What's about to become overdue?</td>
+          <td class="w-col">At Risk Tasks list</td>
+        </tr>
+        <tr>
+          <td class="row-num">5</td>
+          <td class="q-col">What deadlines are coming up?</td>
+          <td class="w-col">Upcoming Deadlines (7 days)</td>
+        </tr>
+        <tr>
+          <td class="row-num">6</td>
+          <td class="q-col">Who's overloaded? Who has capacity?</td>
+          <td class="w-col">Team Workload chart</td>
+        </tr>
+        <tr>
+          <td class="row-num">7</td>
+          <td class="q-col">Are my team members delivering on time?</td>
+          <td class="w-col">On-Time Rate chart</td>
+        </tr>
+        <tr>
+          <td class="row-num">8</td>
+          <td class="q-col">How often do tasks need revisions?</td>
+          <td class="w-col">Revision Rate chart</td>
+        </tr>
+        <tr>
+          <td class="row-num">9</td>
+          <td class="q-col">Which department sends the most work?</td>
+          <td class="w-col">Tasks by Department chart</td>
+        </tr>
+        <tr>
+          <td class="row-num">10</td>
+          <td class="q-col">Which department is slowest to give feedback?</td>
+          <td class="w-col">Avg Feedback Wait Time chart</td>
+        </tr>
+        <tr>
+          <td class="row-num">11</td>
+          <td class="q-col">What's the distribution of task statuses?</td>
+          <td class="w-col">Tasks by Status chart</td>
+        </tr>
+        <tr>
+          <td class="row-num">12</td>
+          <td class="q-col">What type of work are we doing most?</td>
+          <td class="w-col">Tasks by Category chart</td>
+        </tr>
+        <tr>
+          <td class="row-num">13</td>
+          <td class="q-col">What just happened in the system?</td>
+          <td class="w-col">Recent Activity feed</td>
+        </tr>
+        <tr>
+          <td class="row-num">14</td>
+          <td class="q-col">What's our overall quality rating?</td>
+          <td class="w-col">Quick Stats: Avg Rating</td>
+        </tr>
+        <tr>
+          <td class="row-num">15</td>
+          <td class="q-col">How many tasks were completed this month?</td>
+          <td class="w-col">Quick Stats: Completed This Month</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 2 — TEAM MEMBER DASHBOARD ═══════ -->
+<section id="team-dashboard">
+  <div class="section-header">
+    <div class="section-number">Section 02</div>
+    <h2>Team Member Dashboard (Simplified)</h2>
+    <p>When a team member logs in, they do NOT see the admin dashboard. Instead, they see a simplified "My Dashboard" with only their own data:</p>
+  </div>
+
+  <!-- Live Mock -->
+  <div class="dashboard-mock">
+
+    <!-- Top Bar -->
+    <div class="dash-topbar">
+      <h3>My Dashboard</h3>
+      <div class="dash-topbar-right">
+        <span class="notif-badge">⚠ 2</span>
+        <div class="user-pill">
+          <span class="avatar">JD</span>
+          John Doe ▾
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-body">
+
+      <!-- Quick Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="label">My Tasks</div>
+          <div class="value default">8</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Active</div>
+          <div class="value blue">3</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Overdue</div>
+          <div class="value red">1 <span class="indicator red"></span></div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Completed This Month</div>
+          <div class="value green">4</div>
+        </div>
+      </div>
+
+      <!-- My Tasks -->
+      <div class="tasks-table">
+        <div class="sub-title">MY TASKS (sorted by deadline, soonest first)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Task Title</th>
+                <th>Deadline</th>
+                <th>Time Left</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="task-id">#25</td>
+                <td>Quarterly Report</td>
+                <td>Mar 7</td>
+                <td class="time-left warn">1d 3h ⚠</td>
+                <td><span class="status-badge in-progress">In Progress</span></td>
+              </tr>
+              <tr>
+                <td class="task-id">#15</td>
+                <td>CNY Promo Video</td>
+                <td>Mar 14</td>
+                <td class="time-left">6d 2h</td>
+                <td><span class="status-badge revision">Revision Needed</span></td>
+              </tr>
+              <tr>
+                <td class="task-id">#28</td>
+                <td>IG Reel - March</td>
+                <td>Mar 10</td>
+                <td class="time-left">3d 8h</td>
+                <td><span class="status-badge new">New/Pending</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- My Performance -->
+      <div class="sub-title">MY PERFORMANCE (this month)</div>
+      <div class="perf-grid">
+        <div class="perf-card">
+          <div class="perf-val">85%</div>
+          <div class="perf-label">On-Time Rate</div>
+        </div>
+        <div class="perf-card">
+          <div class="perf-val">3.2 days</div>
+          <div class="perf-label">Avg Completion</div>
+        </div>
+        <div class="perf-card">
+          <div class="perf-val">4.1</div>
+          <div class="perf-label">Rating</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+</div>
+
+</body>
+</html>
